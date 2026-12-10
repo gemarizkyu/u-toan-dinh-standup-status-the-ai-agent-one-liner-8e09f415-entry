@@ -106,8 +106,14 @@ def weighted_score(marks):
 
 def gate_ok(text):
     """The sealed gate: /output/entry.txt must be UTF-8 text of 1 to 160
-    characters, not only white space."""
-    return 1 <= len(text) <= 160 and text.strip() != ""
+    characters, not only white space — and exactly one line, since the
+    entry is a single standup status update."""
+    return (
+        1 <= len(text) <= 160
+        and text.strip() != ""
+        and "\n" not in text
+        and "\r" not in text
+    )
 
 
 def ranked():
@@ -135,6 +141,10 @@ def main():
     out = Path(os.environ.get("OUTPUT_PATH", "/output/entry.txt"))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(line, encoding="utf-8")
+    # Round-trip check: what landed on disk must be exactly the line
+    # that was picked, byte for byte.
+    if out.read_text(encoding="utf-8") != line:
+        raise SystemExit("entry on disk differs from the picked line")
     print(f"Wrote {len(line)} chars to {out}: {line}")
 
 
